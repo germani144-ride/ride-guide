@@ -7,6 +7,12 @@ Live: https://germani144-ride.github.io/ride-guide/ (open on the phone and choos
 own address because Chrome on Android installs only one app per address; it moved from
 `germani144.github.io` on 2026-10-20.
 
+**Version 1.0** (1 December 2026): RideGuide does what it set out to do. Add a car by its plate
+or by hand, choose how you'd pay (cash, finance, or a fixed or flexible lease), and see what it
+really costs per month and per km over the years and kilometres you choose, with every cost line
+explained, today's fuel and electricity prices, and side-by-side comparisons. Everything stays on
+the phone and works offline. The items under [Planned](#planned) are for later versions.
+
 ## Use it
 
 The app has three tabs:
@@ -227,6 +233,8 @@ paying upfront is 100% down, and numbers that belong to another method count as 
 saved, so switching back loses nothing).
 
 ## Planned
+
+After 1.0, when wanted:
 
 - **Service plan for your own cars** (Garage): from the odometer reading, the last service and
   your km per year, show what is due and roughly when (e.g. "around March 2027, 60,000 km: oil
