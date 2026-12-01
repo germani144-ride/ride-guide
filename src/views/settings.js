@@ -192,7 +192,8 @@ function fetchLatest(ctx) {
 
   const status = () => {
     if (!p.updatedAt) return [tp.never];
-    const when = new Date(p.updatedAt).toLocaleString(lang === 'da' ? 'da-DK' : 'en-GB', {
+    // When the prices were fetched from the sources, not when this phone fetched the file.
+    const when = new Date(p.pricesAt || p.updatedAt).toLocaleString(lang === 'da' ? 'da-DK' : 'en-GB', {
       day: 'numeric',
       month: 'short',
       hour: '2-digit',

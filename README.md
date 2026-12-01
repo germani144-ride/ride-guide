@@ -106,11 +106,19 @@ Neither source needs a key.
 
 Neither source lets a web app on another address read it (no CORS), so the phone never calls
 them. A GitHub Action, [`.github/workflows/prices.yml`](.github/workflows/prices.yml), runs
-`scripts/fetch-prices.mjs` twice a day (05:17 and 13:17 Danish winter time, and on request from
-the Actions tab): it asks both sources, writes `prices.json` in the repository root and commits
-it if it changed. GitHub Pages serves that file next to the app, and the app reads it from its own
-address. `prices.json` holds `{ updatedAt, petrol, diesel, spot: { DK1, DK2 } }` (kr per litre;
-spot in kr per kWh excl. VAT, 30-day average); a source that fails keeps its last value.
+`scripts/fetch-prices.mjs` every hour (at :23, and on request from the Actions tab): it asks both
+sources and, only if a price changed, writes `prices.json` in the repository root and commits it,
+so there is no commit when nothing changed. It ran twice a day until 1.0.1, but GitHub often runs
+scheduled jobs hours late or skips them, and on 1 December 2026 the app still had the previous
+day's prices after fuel fell about 2 kr per litre. GitHub Pages serves the file next to the app,
+and the app reads it from its own address. `prices.json` holds
+`{ updatedAt, petrol, diesel, spot: { DK1, DK2 } }` (`updatedAt`: when these prices were fetched
+from the sources; kr per litre; spot in kr per kWh excl. VAT, 30-day average); a source that
+fails keeps its last value.
+
+The phone still fetches the file only when its copy is over 12 hours old, or when you tap
+**Fetch latest**. Settings shows **when the prices are from** (the file's `updatedAt`), not when
+the phone fetched them, so old prices look old.
 
 - **Petrol and diesel**: OK's public price list (`mobility-prices.ok.dk`), the pump price at every
   OK station. RideGuide uses the median across stations of "Blyfri 95" and "Diesel" (premium and
@@ -350,8 +358,8 @@ same `load()` and `save()`. When the shape of saved data changes, `STATE_VERSION
   - `test/green-tax.test.mjs`: green tax for each table, at the boundaries, diesel extras, and
     no guess when the figures are missing.
   - `test/prices.test.mjs`: today's prices: the median pump price, the spot average, building
-    and reading `prices.json`, the home electricity price, when to fetch again, and the data
-    upgrade.
+    and reading `prices.json`, rewriting it only when a price changed, the home electricity
+    price, when to fetch again, keeping the prices' own time, and the data upgrades.
 - Browser tests (`npm run test:browser`, Playwright, Pixel 7 emulation): adding a car (cash and
   lease), History, the years and km bars, the comparison, a car's page, Settings (saving,
   reload, update check), English and Danish, starting offline, and the plate lookup (the test

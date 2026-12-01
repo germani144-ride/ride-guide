@@ -47,7 +47,7 @@ src/plate-data.js          plate lookup: reading the answer (plain)   src/lookup
 src/green-tax.js           green tax rate tables (TAX_YEAR; update the tables every January)
 src/swipe.js               swipe between tabs (plain)   src/views/swipe-tabs.js follows the finger
 src/prices.js              today's prices (plain)   src/price-fetch.js reads prices.json
-scripts/fetch-prices.mjs   run by .github/workflows/prices.yml twice a day; writes and commits prices.json
+scripts/fetch-prices.mjs   run by .github/workflows/prices.yml every hour; commits prices.json only when a price changed
 test/*.test.mjs            unit tests           test/browser/*.spec.mjs browser tests
 ```
 

@@ -5,7 +5,7 @@ import { DEFAULT_PRICES, sanitizePrices } from './prices.js';
 // A saved car keeps every number it has ever been given, so switching payment method and back
 // loses nothing. toEngineInput() decides which numbers count for the chosen method.
 
-export const STATE_VERSION = 11;
+export const STATE_VERSION = 12;
 export const METHODS = ['cash', 'finance', 'lease'];
 export const FUELS = ['petrol', 'diesel', 'electric'];
 
@@ -276,6 +276,7 @@ export function migrate(raw, fallbackLang = 'en') {
     if (raw.settings?.petrolPrice === 13.69) state.settings.petrolPrice = DEFAULT_SETTINGS.petrolPrice;
     if (raw.settings?.dieselPrice === 13.29) state.settings.dieselPrice = DEFAULT_SETTINGS.dieselPrice;
   }
+  // v12: state.prices.pricesAt, when the prices themselves were fetched (by sanitizePrices).
   // v11: today's fuel and electricity prices are fetched (state.prices; on by default).
   state.prices = sanitizePrices(raw.prices);
   // v10: the user's own key for the plate lookup (empty: no lookup).

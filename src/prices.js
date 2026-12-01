@@ -24,8 +24,18 @@ export const STALE_HOURS = 12; // fetch again when the last prices are older tha
 //   auto: update the prices by themselves once a day
 //   area: electricity price area (DK1 west, DK2 east)
 //   elAddOn: kr per kWh on top of the spot price incl. VAT (grid tariffs, tax, supplier)
-//   updatedAt: when prices were last fetched (ISO), spot: the 30-day spot average (kr per kWh, excl. VAT)
-export const DEFAULT_PRICES = { auto: true, area: 'DK2', elAddOn: 0.55, updatedAt: '', spot: 0 };
+//   updatedAt: when this phone last fetched (ISO; decides when to fetch again)
+//   pricesAt: when the prices themselves were fetched from the sources (prices.json's updatedAt),
+//     shown in Settings so old prices are visible as old
+//   spot: the 30-day spot average (kr per kWh, excl. VAT)
+export const DEFAULT_PRICES = {
+  auto: true,
+  area: 'DK2',
+  elAddOn: 0.55,
+  updatedAt: '',
+  pricesAt: '',
+  spot: 0,
+};
 
 export function sanitizePrices(raw) {
   const out = { ...DEFAULT_PRICES };
@@ -35,6 +45,8 @@ export function sanitizePrices(raw) {
     out.elAddOn = raw.elAddOn;
   if (typeof raw?.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt)))
     out.updatedAt = raw.updatedAt;
+  if (typeof raw?.pricesAt === 'string' && !Number.isNaN(Date.parse(raw.pricesAt)))
+    out.pricesAt = raw.pricesAt;
   if (typeof raw?.spot === 'number' && Number.isFinite(raw.spot)) out.spot = raw.spot;
   return out;
 }
@@ -120,16 +132,29 @@ export function pricesFile({ ok, eds, previous = null, now = new Date() }) {
   return out;
 }
 
-// What the app takes from prices.json for one price area: { petrol, diesel, spot }, each null if
-// the file has no usable value.
+// What the app takes from prices.json for one price area: { petrol, diesel, spot, pricesAt }, each
+// null if the file has no usable value. pricesAt: when the GitHub Action fetched these prices.
 export function readPricesFile(json, area) {
   const ok = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
   const spot = json?.spot?.[area];
+  const at = json?.updatedAt;
   return {
     petrol: ok(json?.petrol),
     diesel: ok(json?.diesel),
     spot: typeof spot === 'number' && Number.isFinite(spot) ? spot : null,
+    pricesAt: typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? at : null,
   };
+}
+
+// Whether a new prices.json says anything new: the job only writes (and commits) the file then,
+// so it can run every hour without a commit every hour.
+export function pricesChanged(previous, next) {
+  if (!previous) return true;
+  return (
+    previous.petrol !== next.petrol ||
+    previous.diesel !== next.diesel ||
+    AREAS.some(a => (previous.spot?.[a] ?? null) !== (next.spot?.[a] ?? null))
+  );
 }
 
 // What a kWh at home costs: spot price plus VAT, plus tariffs, tax and supplier (incl. VAT).
@@ -157,7 +182,9 @@ export function applyPrices(settings, prices, fetched, now = new Date()) {
     prices.spot = round2(fetched.spot * 1000) / 1000;
     set('homeElPrice', homePrice(fetched.spot, prices.elAddOn));
   }
-  if (fetched.petrol != null || fetched.diesel != null || fetched.spot != null)
+  if (fetched.petrol != null || fetched.diesel != null || fetched.spot != null) {
     prices.updatedAt = now.toISOString();
+    if (fetched.pricesAt) prices.pricesAt = fetched.pricesAt;
+  }
   return changed;
 }

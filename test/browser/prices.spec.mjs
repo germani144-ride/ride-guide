@@ -82,3 +82,19 @@ test('Fetch latest sits in Fuel and electricity and works with automatic updates
   await expect(page.locator('#set-homeElPrice')).toHaveValue('1.3');
   await expect(page.locator('.price-status')).toContainText('Petrol 14.79 and diesel 13.59');
 });
+
+test('Settings shows when the prices are from, not when the phone fetched them', async ({ page, app }) => {
+  // The played file's prices are from 04:17 UTC on 24 Oct; the phone fetches them hours later.
+  await app.open('#/settings');
+  await page.getByRole('button', { name: 'Fetch latest' }).click();
+  await expect(page.locator('.toast')).toHaveText('Prices updated');
+  const expected = await page.evaluate(() =>
+    new Date('2026-10-24T04:17:00.000Z').toLocaleString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  );
+  await expect(page.locator('.price-status')).toContainText(`Prices from ${expected}.`);
+});

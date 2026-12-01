@@ -2,7 +2,7 @@
 // today's prices and writes prices.json, which the app reads. Node 20+, no dependencies.
 //   node scripts/fetch-prices.mjs
 import { readFile, writeFile } from 'node:fs/promises';
-import { OK_URL, AREAS, spotUrl, pricesFile } from '../src/prices.js';
+import { OK_URL, AREAS, spotUrl, pricesFile, pricesChanged } from '../src/prices.js';
 
 const FILE = new URL('../prices.json', import.meta.url);
 
@@ -33,6 +33,10 @@ const file = pricesFile({ ok, eds, previous });
 if (file.petrol == null && file.diesel == null && AREAS.every(a => file.spot[a] == null)) {
   console.error('no prices at all; prices.json left as it was');
   process.exit(1);
+}
+if (!pricesChanged(previous, file)) {
+  console.log('prices unchanged; prices.json left as it was');
+  process.exit(0);
 }
 await writeFile(FILE, `${JSON.stringify(file, null, 2)}\n`);
 console.log(JSON.stringify(file));

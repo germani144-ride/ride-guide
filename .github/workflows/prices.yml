@@ -1,11 +1,12 @@
 # Today's fuel and electricity prices for the app. The sources don't allow a web app to read them
 # directly (no CORS), so this fetches them here and commits prices.json, which GitHub Pages serves
-# next to the app. Runs twice a day (fuel prices change around midday) and on request.
+# next to the app. Runs every hour (GitHub often runs scheduled jobs late or skips them, so twice a
+# day once left yesterday's prices in place) and on request. It only commits when a price changed.
 name: Fetch prices
 
 on:
   schedule:
-    - cron: '17 4,12 * * *' # 05:17 and 13:17 Danish winter time
+    - cron: '23 * * * *' # every hour, at :23 (the top of the hour is GitHub's busiest)
   workflow_dispatch:
 
 permissions:

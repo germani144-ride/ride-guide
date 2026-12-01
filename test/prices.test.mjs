@@ -12,6 +12,7 @@ import {
   DEFAULT_PRICES,
   pricesFile,
   readPricesFile,
+  pricesChanged,
 } from '../src/prices.js';
 import { migrate, emptyState, STATE_VERSION } from '../src/model.js';
 import { DEFAULT_SETTINGS } from '../src/engine.js';
@@ -90,7 +91,14 @@ test('data upgrade to v11: prices update by themselves, DK2, 0.55 kr on top', ()
   delete old.prices;
   const s = migrate(old);
   assert.equal(s.version, STATE_VERSION);
-  assert.deepEqual(s.prices, { auto: true, area: 'DK2', elAddOn: 0.55, updatedAt: '', spot: 0 });
+  assert.deepEqual(s.prices, {
+    auto: true,
+    area: 'DK2',
+    elAddOn: 0.55,
+    updatedAt: '',
+    pricesAt: '',
+    spot: 0,
+  });
   assert.deepEqual(sanitizePrices({ auto: false, area: 'DK9', elAddOn: -1, updatedAt: 'x', spot: 0.5 }), {
     ...DEFAULT_PRICES,
     auto: false,
@@ -105,8 +113,15 @@ test('data upgrade to v11: prices update by themselves, DK2, 0.55 kr on top', ()
     area: 'DK1',
     elAddOn: 0.7,
     updatedAt: '2026-11-12T10:00:00Z',
+    pricesAt: '',
     spot: 0,
   });
+  // v12: when the prices themselves are from, kept if valid
+  assert.equal(
+    migrate({ ...s, prices: { pricesAt: '2026-12-01T20:28:12.496Z' } }).prices.pricesAt,
+    '2026-12-01T20:28:12.496Z',
+  );
+  assert.equal(migrate({ ...s, prices: { pricesAt: 'yesterday' } }).prices.pricesAt, '');
 });
 
 test('prices.json: built from the sources; a source that failed keeps its last value', () => {
@@ -156,13 +171,42 @@ test('prices.json: built from the sources; a source that failed keeps its last v
 });
 
 test('prices.json: what the app reads for its price area', () => {
-  const file = { petrol: 15.89, diesel: 17.89, spot: { DK1: 0.9, DK2: 1.56 } };
-  assert.deepEqual(readPricesFile(file, 'DK2'), { petrol: 15.89, diesel: 17.89, spot: 1.56 });
-  assert.deepEqual(readPricesFile(file, 'DK1').spot, 0.9);
-  assert.deepEqual(readPricesFile({ petrol: 'x', spot: { DK2: null } }, 'DK2'), {
-    petrol: null,
-    diesel: null,
-    spot: null,
+  const file = {
+    updatedAt: '2026-12-01T20:28:12.496Z',
+    petrol: 15.89,
+    diesel: 17.89,
+    spot: { DK1: 0.9, DK2: 1.56 },
+  };
+  assert.deepEqual(readPricesFile(file, 'DK2'), {
+    petrol: 15.89,
+    diesel: 17.89,
+    spot: 1.56,
+    pricesAt: '2026-12-01T20:28:12.496Z',
   });
-  assert.deepEqual(readPricesFile(null, 'DK2'), { petrol: null, diesel: null, spot: null });
+  assert.deepEqual(readPricesFile(file, 'DK1').spot, 0.9);
+  const none = { petrol: null, diesel: null, spot: null, pricesAt: null };
+  assert.deepEqual(readPricesFile({ petrol: 'x', spot: { DK2: null }, updatedAt: 'soon' }, 'DK2'), none);
+  assert.deepEqual(readPricesFile(null, 'DK2'), none);
+});
+
+test('prices.json is only rewritten (and committed) when a price changed', () => {
+  const a = { updatedAt: '2026-12-01T10:23:00Z', petrol: 13.39, diesel: 15.19, spot: { DK1: 1.7, DK2: 1.8 } };
+  assert.equal(pricesChanged(a, { ...a, updatedAt: '2026-12-01T11:23:00Z' }), false); // only the time
+  assert.equal(pricesChanged(a, { ...a, petrol: 13.19 }), true);
+  assert.equal(pricesChanged(a, { ...a, spot: { DK1: 1.7, DK2: 1.81 } }), true);
+  assert.equal(pricesChanged(null, a), true);
+});
+
+test('the time of the prices is kept, apart from when the phone fetched them', () => {
+  const settings = { ...DEFAULT_SETTINGS };
+  const prices = { ...DEFAULT_PRICES };
+  const now = new Date('2026-12-01T20:30:00Z');
+  applyPrices(
+    settings,
+    prices,
+    { petrol: 13.39, diesel: 15.19, spot: 1.8, pricesAt: '2026-11-30T15:28:38Z' },
+    now,
+  );
+  assert.equal(prices.updatedAt, now.toISOString());
+  assert.equal(prices.pricesAt, '2026-11-30T15:28:38Z');
 });
