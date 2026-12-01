@@ -3,7 +3,7 @@
 //
 // Neither source lets a web app on another address read it (no CORS; found 2026-11-12), so the
 // phone never calls them. A GitHub Action (.github/workflows/prices.yml, running
-// scripts/fetch-prices.mjs twice a day) asks both and writes prices.json next to the app, built by
+// scripts/fetch-prices.mjs every hour) asks both and writes prices.json next to the app, built by
 // pricesFile() below; the app reads that file from its own address (src/price-fetch.js).
 //
 // - Petrol and diesel: OK's public price list (no key), the pump price at every OK station. We

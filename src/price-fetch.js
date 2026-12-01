@@ -1,5 +1,5 @@
 // Today's prices, the network part: reads prices.json from the app's own address. The GitHub
-// Action writes it twice a day (see src/prices.js for why the phone doesn't ask the sources).
+// Action writes it, checking every hour (see src/prices.js for why the phone doesn't ask the sources).
 // Resolves to { petrol, diesel, spot }, each null if missing; never throws.
 import { readPricesFile } from './prices.js';
 

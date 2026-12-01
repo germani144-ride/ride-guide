@@ -286,7 +286,7 @@ src/green-tax.js              green tax from the official rate tables (updated e
 src/prices.js                 today's prices: the sources, prices.json, the home electricity price
 src/price-fetch.js            today's prices: reads prices.json
 scripts/fetch-prices.mjs      run by the GitHub Action: asks the sources, writes prices.json
-.github/workflows/prices.yml  the GitHub Action: twice a day, commits prices.json
+.github/workflows/prices.yml  the GitHub Action: every hour, commits prices.json when a price changed
 prices.json                   today's prices, written by the GitHub Action (don't edit by hand)
 src/engine.js                 the cost engine
 src/engine-sheet.js           sheet mode: the spreadsheet's formulas (tests only)
