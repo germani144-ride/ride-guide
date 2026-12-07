@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-06T01:03:42.969Z",
+  "updatedAt": "2026-12-07T00:21:54.603Z",
   "petrol": 13.59,
   "diesel": 14.89,
   "spot": {
-    "DK1": 1.8671,
-    "DK2": 1.907
+    "DK1": 1.8621,
+    "DK2": 1.8997
   },
   "sources": "OK (mobility-prices.ok.dk), Energi Data Service DayAheadPrices, 30-day average"
 }
